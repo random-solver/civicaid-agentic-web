@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "civicaid_hub": {
+      "medsupply_depot": "./peers/medsupply/agent-manifest.json"
+    }
+  }
+}

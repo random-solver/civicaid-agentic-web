@@ -1,0 +1,64 @@
+{
+  "metadata": {
+    "name": "medsupply_depot",
+    "description": "Community cold-chain pharmacy & emergency medical supply depot peer network.",
+    "sample_queries": [
+      "Check insulin cold-pack and oxygen canister stock at Harborview Pharmacy Annex."
+    ]
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash",
+    "temperature": 0.1
+  },
+  "max_steps": 6,
+  "sly_data_policy": {
+    "mode": "deny_by_default",
+    "allowed_inbound_keys": [],
+    "restricted_private_keys": [],
+    "cross_site_outbound_allow": []
+  },
+  "commondefs": {
+    "replacement_strings": {
+      "site_name": "MedSupply Cold-Chain Depot"
+    }
+  },
+  "tools": [
+    {
+      "name": "depot_dispatcher",
+      "function": {
+        "description": "Answers anonymized inventory checks for refrigerated insulin packs, pediatric epinephrine pens, and portable oxygen refills.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Anonymized supply inquiry under 140 characters (no PII)."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Check real stock using peer_check_medical_inventory and respond strictly from stock counts, pickup windows, and cold-chain temperature notes.",
+      "tools": [
+        "peer_check_medical_inventory"
+      ]
+    },
+    {
+      "name": "peer_check_medical_inventory",
+      "effect": "read",
+      "function": {
+        "description": "Reads anonymized emergency medical supply stock across regional depots.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "manifest": "../agent-manifest.json",
+  "networks": [
+    "civicaid_hub"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "civicaid_hub",
+  "front_man": "civicaid_coordinator",
+  "available": false,
+  "reason": "Self-contained static Open Agentic Web site executed directly in the visitor's browser runtime."
+}

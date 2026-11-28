@@ -1,0 +1,48 @@
+{
+  "brand": "MedSupply Cold-Chain Depot",
+  "spec_profile": "worldwide-agentic-web-mvp-0.3",
+  "networks": [
+    {
+      "name": "medsupply_depot",
+      "front_man": "depot_dispatcher",
+      "hocon": "./medsupply_depot.network.json",
+      "description": "Peer agent site providing live cold-chain insulin storage, oxygen refill, and emergency medication stock checks for partnering civic hubs.",
+      "tags": [
+        "agentified-website",
+        "medical-logistics",
+        "peer-site"
+      ],
+      "sample_queries": [
+        "Check availability of insulin cold-packs and pediatric epinephrine pens in Harborview."
+      ]
+    }
+  ],
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "read_only_responder",
+    "deny_origins": [],
+    "note": "Answers anonymized supply inquiries from callers; never requests or stores PII."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "medsupply_depot",
+        "front_man": "depot_dispatcher",
+        "aliases": [
+          "medsupply_depot",
+          "depot_dispatcher"
+        ],
+        "url": "medsupply_depot"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained": true
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "brand": "CivicAid Agentic Hub",
+  "spec_profile": "worldwide-agentic-web-mvp-0.3",
+  "networks": [
+    {
+      "name": "civicaid_hub",
+      "front_man": "civicaid_coordinator",
+      "hocon": "./civicaid_hub.network.json",
+      "description": "Privacy-preserving multi-agent disaster relief, shelter finder, emergency benefit screener, and verified cross-site medical depot coordinator.",
+      "tags": [
+        "agentified-website",
+        "civic-tech",
+        "emergency-relief",
+        "open-agentic-web"
+      ],
+      "sample_queries": [
+        "Find step-free, pet-friendly shelters open right now with backup generator power and available beds.",
+        "Am I eligible for emergency rental and utility relief for a household of 3 with $1,950 monthly income and temporary displacement?",
+        "Fill the intake form for Ana Silva in Harborview District needing wheelchair access, baby formula, and insulin storage, but do not submit yet.",
+        "Ask the MedSupply Depot peer site whether refrigerated insulin cold-packs and pediatric epinephrine pens are available for pickup today.",
+        "Look up case ticket CA-7K2M using PIN 4819 and show what changes if I update housing need."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1",
+    "compatible_providers": [
+      "mozilla-otari",
+      "openai-compatible",
+      "local-deterministic-fallback"
+    ]
+  },
+  "allowed_peers": [
+    "./peers/medsupply/agent-manifest.json",
+    "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/agent-manifest.json"
+  ],
+  "peer_policy": {
+    "mode": "allowlist",
+    "deny_origins": [],
+    "require_user_consent": true,
+    "max_query_chars": 140,
+    "note": "Only contacts explicitly allowlisted peer agent manifests after visitor consent on a <=140-char query preview. Private sly_data fields stay strictly deny-by-default."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "civicaid_hub",
+    "front_man": "civicaid_coordinator",
+    "available": false,
+    "reason": "Static GitHub Pages deployment running a client-side in-browser runtime with typed site actions; server-side MCP facade optional."
+  },
+  "theme": {
+    "primary": "#0f766e",
+    "accent": "#f59e0b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "civicaid_hub",
+        "front_man": "civicaid_coordinator",
+        "aliases": [
+          "civicaid_hub",
+          "civicaid_coordinator"
+        ],
+        "url": "civicaid_hub"
+      }
+    ],
+    "imports": [
+      {
+        "alias": "medsupply_depot",
+        "manifest": "./peers/medsupply/agent-manifest.json",
+        "network": "medsupply_depot",
+        "front_man": "depot_dispatcher"
+      }
+    ],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained": true,
+    "entry_html": "./index.html",
+    "runtime": "./runtime/runtime.js",
+    "validator": "./runtime/validator.js"
+  }
+}

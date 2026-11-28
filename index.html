@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CivicAid Agentic Hub — Open Agentic Web (MVP 0.3)</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <img src="./favicon.svg" alt="CivicAid logo" width="36" height="36" />
+      <div>
+        <div class="eyebrow">OPEN AGENTIC WEB · MVP PROFILE 0.3 · APACHE-2.0</div>
+        <h1>CivicAid Agentic Hub</h1>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="pill-link" href="./agent-manifest.json" target="_blank" rel="noopener">agent-manifest.json</a>
+      <a class="pill-link" href="./civicaid_hub.network.json" target="_blank" rel="noopener">network.json</a>
+      <a class="pill-link" href="./peers/medsupply/agent-manifest.json" target="_blank" rel="noopener">Peer: MedSupply</a>
+      <button id="open-settings-btn" class="btn-secondary" type="button">⚙ BYOK Model / Otari</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Left Workspace: Live Civic Operations -->
+    <section class="panel-col">
+      <nav class="tab-bar" aria-label="Civic Hub sections">
+        <button class="tab-btn active" data-tab="shelters" type="button">Shelters</button>
+        <button class="tab-btn" data-tab="eligibility" type="button">Benefit Screener</button>
+        <button class="tab-btn" data-tab="intake" type="button">Intake &amp; Ticket</button>
+        <button class="tab-btn" data-tab="auditor" type="button">OAW Auditor</button>
+      </nav>
+
+      <!-- Shelters Tab -->
+      <div id="tab-shelters" class="tab-panel active">
+        <div class="card">
+          <div class="card-head">
+            <h2>Live Relief Shelter Directory</h2>
+            <span id="shelter-summary-badge" class="badge">Loading…</span>
+          </div>
+          <div class="filter-row">
+            <select id="filter-district" aria-label="Filter by district">
+              <option value="">All Districts</option>
+              <option value="Harborview">Harborview</option>
+              <option value="Oakridge">Oakridge</option>
+              <option value="Northside">Northside</option>
+              <option value="Riverbend">Riverbend</option>
+            </select>
+            <label><input id="filter-stepfree" type="checkbox" /> Step-free access</label>
+            <label><input id="filter-pets" type="checkbox" /> Pets allowed</label>
+            <label><input id="filter-power" type="checkbox" /> Backup power</label>
+          </div>
+          <div id="shelter-list" class="shelter-grid"></div>
+        </div>
+      </div>
+
+      <!-- Eligibility Tab -->
+      <div id="tab-eligibility" class="tab-panel">
+        <div class="card">
+          <h2>Emergency Aid Eligibility Screener</h2>
+          <p class="muted">Deterministic civic benefit checks. Financial values stay local in <code>sly_data</code> and are never sent to peers.</p>
+          <form id="elig-form" class="form-grid">
+            <label>Household size
+              <input id="elig-size" type="number" min="1" value="3" required />
+            </label>
+            <label>Monthly income (USD)
+              <input id="elig-income" type="number" min="0" value="1950" required />
+            </label>
+            <label class="checkbox-inline">
+              <input id="elig-displaced" type="checkbox" checked /> Temporarily displaced / outage
+            </label>
+            <button class="btn-primary" type="submit">Run Eligibility Check</button>
+          </form>
+          <div id="elig-results" class="results-box"></div>
+        </div>
+      </div>
+
+      <!-- Intake & Manage Ticket Tab -->
+      <div id="tab-intake" class="tab-panel">
+        <div class="card">
+          <h2>Relief Intake Request Form</h2>
+          <p class="muted">Agents can pre-fill this form via <code>website_fill_intake_form</code>. Submitting requires explicit confirmation.</p>
+          <form id="intake-form" class="form-grid">
+            <label>Applicant name
+              <input id="intake-name" type="text" placeholder="Ana Silva" required />
+            </label>
+            <label>District
+              <select id="intake-district">
+                <option value="Harborview">Harborview</option>
+                <option value="Oakridge">Oakridge</option>
+                <option value="Northside">Northside</option>
+                <option value="Riverbend">Riverbend</option>
+              </select>
+            </label>
+            <label>Preferred Shelter ID
+              <input id="intake-shelter" type="text" value="SH-HV-1" />
+            </label>
+            <label>Household size
+              <input id="intake-size" type="number" min="1" value="2" />
+            </label>
+            <label class="full-span">Urgent needs (comma-separated)
+              <input id="intake-needs" type="text" placeholder="wheelchair access, insulin storage" />
+            </label>
+            <label>Private Case PIN (local sly_data)
+              <input id="intake-pin" type="password" value="4819" maxlength="6" />
+            </label>
+            <div class="btn-row">
+              <button class="btn-primary" type="submit">Submit Intake Ticket</button>
+            </div>
+          </form>
+          <div id="intake-status" class="status-banner" hidden></div>
+        </div>
+
+        <div class="card">
+          <h2>Manage Case Ticket (Private PIN via <code>sly_data</code>)</h2>
+          <p class="muted">Demo seeded ticket: <code>CA-7K2M</code> · Private PIN: <code>4819</code></p>
+          <div class="lookup-row">
+            <input id="lookup-code" type="text" value="CA-7K2M" placeholder="CA-7K2M" />
+            <input id="lookup-pin" type="password" value="4819" placeholder="PIN" />
+            <button id="lookup-btn" class="btn-secondary" type="button">Lookup</button>
+            <button id="cancel-ticket-btn" class="btn-danger" type="button">Cancel Ticket</button>
+          </div>
+          <pre id="ticket-output" class="code-box">Click Lookup or ask the agent to check CA-7K2M.</pre>
+        </div>
+      </div>
+
+      <!-- Community OAW Conformance Auditor Tab -->
+      <div id="tab-auditor" class="tab-panel">
+        <div class="card">
+          <h2>Open Agentic Web (MVP 0.3) Conformance Auditor</h2>
+          <p class="muted">Audits any live <code>agent-manifest.json</code> for Neuro SAN graph integrity, <code>sly_data</code> rules, confirmation guards, and CORS.</p>
+          <div class="lookup-row">
+            <input id="audit-url" type="url" value="./agent-manifest.json" />
+            <button id="run-audit-btn" class="btn-primary" type="button">Run Spec Audit</button>
+          </div>
+          <div id="audit-output" class="audit-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Workspace: Multi-Agent Browser Runtime -->
+    <aside class="agent-col">
+      <div class="card agent-card">
+        <div class="card-head">
+          <div>
+            <div class="eyebrow">FRONT AGENT: civicaid_coordinator</div>
+            <h2>In-Browser Agent Runtime</h2>
+          </div>
+          <span id="runtime-mode-pill" class="badge badge-accent">Deterministic Local Mode</span>
+        </div>
+
+        <div class="sample-chips" id="sample-queries"></div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite">
+          <div class="msg msg-agent">
+            Welcome to <strong>CivicAid Agentic Hub</strong>. Try any sample query above or type a request about shelters, benefit eligibility, intake forms, or the linked <strong>MedSupply Cold-Chain Depot</strong> peer site.
+          </div>
+        </div>
+
+        <form id="chat-form" class="chat-input-row">
+          <input id="chat-input" type="text" placeholder="Ask CivicAid coordinator…" autocomplete="off" required />
+          <button class="btn-primary" type="submit">Send</button>
+        </form>
+
+        <div class="trace-section">
+          <div class="card-head">
+            <h3>Multi-Agent Execution Trace &amp; Trust Boundary</h3>
+            <span class="badge">sly_data: deny_by_default</span>
+          </div>
+          <div id="trace-list" class="trace-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Visitor Consent / Confirmation Modal -->
+  <div id="consent-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="consent-title">
+      <div class="eyebrow">TRUST BOUNDARY CONFIRMATION</div>
+      <h3 id="consent-title">Confirm Action</h3>
+      <p id="consent-summary" class="consent-body"></p>
+      <div class="btn-row">
+        <button id="consent-approve-btn" class="btn-primary" type="button">Approve</button>
+        <button id="consent-decline-btn" class="btn-danger" type="button">Decline</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BYOK Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="eyebrow">PLUGGABLE INFERENCE (BYOK · LOCALSTORAGE ONLY)</div>
+      <h3 id="settings-title">AI Model &amp; Router Settings</h3>
+      <p class="muted">Keys stay in your browser only and are never committed or sent to peer sites.</p>
+      <form id="settings-form" class="form-grid">
+        <label class="checkbox-inline full-span">
+          <input id="cfg-enabled" type="checkbox" /> Enable BYOK LLM Router (when unchecked, uses deterministic tool runtime)
+        </label>
+        <label class="full-span">Router Base URL (Mozilla Otari or OpenAI-compatible)
+          <input id="cfg-baseurl" type="url" value="https://api.otari.ai/api/v1" />
+        </label>
+        <label class="full-span">Model Name
+          <input id="cfg-model" type="text" value="alibaba/qwen3.8-flash" />
+        </label>
+        <label class="full-span">API Key (stored in browser localStorage)
+          <input id="cfg-apikey" type="password" placeholder="Optional — paste Otari / OpenAI-compatible key" />
+        </label>
+        <div class="btn-row full-span">
+          <button class="btn-primary" type="submit">Save Settings</button>
+          <button id="close-settings-btn" class="btn-secondary" type="button">Close</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
