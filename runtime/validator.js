@@ -161,15 +161,19 @@ export async function auditAgentSiteUrl(manifestUrl, fetchImpl = fetch) {
   const checks = [];
   const errors = [];
   const warnings = [];
+  const resolvedManifestUrl =
+    typeof globalThis.location?.href === "string"
+      ? new URL(manifestUrl, globalThis.location.href).href
+      : manifestUrl;
 
   let res;
   try {
-    res = await fetchImpl(manifestUrl, { headers: { Accept: "application/json" } });
+    res = await fetchImpl(resolvedManifestUrl, { headers: { Accept: "application/json" } });
   } catch (err) {
     return {
       conformant: false,
-      manifestUrl,
-      errors: [`Fetch failed for ${manifestUrl}: ${err.message}`],
+      manifestUrl: resolvedManifestUrl,
+      errors: [`Fetch failed for ${resolvedManifestUrl}: ${err.message}`],
       warnings: [],
       checks: [{ name: "manifest_fetch", status: "FAIL", detail: err.message }]
     };
@@ -178,8 +182,8 @@ export async function auditAgentSiteUrl(manifestUrl, fetchImpl = fetch) {
   if (!res.ok) {
     return {
       conformant: false,
-      manifestUrl,
-      errors: [`HTTP ${res.status} fetching ${manifestUrl}`],
+      manifestUrl: resolvedManifestUrl,
+      errors: [`HTTP ${res.status} fetching ${resolvedManifestUrl}`],
       warnings: [],
       checks: [{ name: "manifest_http", status: "FAIL", detail: `HTTP ${res.status}` }]
     };
@@ -194,14 +198,14 @@ export async function auditAgentSiteUrl(manifestUrl, fetchImpl = fetch) {
   }
 
   const manifest = await res.json();
-  const mAudit = validateAgentSiteManifest(manifest, manifestUrl);
+  const mAudit = validateAgentSiteManifest(manifest, resolvedManifestUrl);
   checks.push(...mAudit.checks);
   errors.push(...mAudit.errors);
   warnings.push(...mAudit.warnings);
 
   const primaryNet = manifest.networks?.[0];
   if (primaryNet?.hocon) {
-    const netUrl = new URL(primaryNet.hocon, manifestUrl).href;
+    const netUrl = new URL(primaryNet.hocon, resolvedManifestUrl).href;
     const netRes = await fetchImpl(netUrl, { headers: { Accept: "application/json" } });
     if (!netRes.ok) {
       errors.push(`HTTP ${netRes.status} fetching resolved network ${netUrl}`);
