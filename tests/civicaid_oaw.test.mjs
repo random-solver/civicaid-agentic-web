@@ -146,3 +146,74 @@ test("intake form fill mutates draft without submitting a ticket", async () => {
   assert.equal(store.getDraftForm().applicant_name, "Ana Silva");
   assert.match(out.reply, /not submitted yet/i);
 });
+
+test("BYOK tool-calling loop sends OpenAI tools, executes site action, and preserves final model reply", async () => {
+  const manifest = readJson("agent-manifest.json");
+  const network = readJson("civicaid_hub.network.json");
+  const store = createCivicStore();
+  const seenRequests = [];
+
+  const rt = new CivicAidRuntime({
+    manifest,
+    network,
+    siteActions: createSiteActions(store),
+    peerLoader: async () => ({ ok: false }),
+    requestConsent: async () => true,
+    byokConfig: {
+      enabled: true,
+      baseUrl: "https://api.otari.ai/api/v1",
+      model: "alibaba/qwen3.8-flash",
+      apiKey: "otk_test_fake_key_never_leaked"
+    },
+    fetchImpl: async (_url, opts) => {
+      const body = JSON.parse(opts.body);
+      seenRequests.push(body);
+      if (seenRequests.length === 1) {
+        return {
+          ok: true,
+          json: async () => ({
+            choices: [
+              {
+                message: {
+                  role: "assistant",
+                  content: null,
+                  tool_calls: [
+                    {
+                      id: "call_1",
+                      type: "function",
+                      function: {
+                        name: "website_search_shelters",
+                        arguments: JSON.stringify({ step_free_only: true })
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          })
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "Checked step-free shelters. Stage1-marker-ok"
+              }
+            }
+          ]
+        })
+      };
+    }
+  });
+
+  const out = await rt.runTurn("Find step-free shelters");
+  assert.equal(seenRequests.length, 2);
+  assert.ok(Array.isArray(seenRequests[0].tools) && seenRequests[0].tools.length >= 7);
+  const toolMsg = seenRequests[1].messages.find((m) => m.role === "tool");
+  assert.ok(toolMsg && JSON.parse(toolMsg.content).ok === true);
+  assert.equal(out.reply, "Checked step-free shelters. Stage1-marker-ok");
+  assert.equal(JSON.stringify(out.trace).includes("otk_test_fake_key"), false);
+});

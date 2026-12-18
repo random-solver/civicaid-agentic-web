@@ -131,6 +131,121 @@ export class CivicAidRuntime {
     return res;
   }
 
+  buildOpenAiTools() {
+    const tools = [];
+    for (const node of this.network?.tools || []) {
+      if (node?.name?.startsWith("website_") && node?.function) {
+        tools.push({
+          type: "function",
+          function: {
+            name: node.name,
+            description: node.function.description,
+            parameters: node.function.parameters || { type: "object", properties: {} }
+          }
+        });
+      }
+    }
+    tools.push({
+      type: "function",
+      function: {
+        name: "medsupply_depot",
+        description: "Query allowlisted peer site MedSupply Cold-Chain Depot for cold-chain insulin/medical stock.",
+        parameters: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "Sanitized supply inquiry (<=140 chars, no PII)." }
+          },
+          required: ["query"]
+        }
+      }
+    });
+    return tools;
+  }
+
+  async runByokToolLoop(userMessage, slyData, trace, stepCounter) {
+    const cfg = this.byokConfig;
+    if (!cfg || cfg.enabled === false || !cfg.apiKey) return null;
+    const baseUrl = (cfg.baseUrl || this.manifest?.llm_router?.base_url || "https://api.otari.ai/api/v1").replace(/\/$/, "");
+    const model = cfg.model || this.network?.llm_config?.model_name || "alibaba/qwen3.8-flash";
+    const tools = this.buildOpenAiTools();
+    const peerUrl = "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot";
+
+    const messages = [
+      {
+        role: "system",
+        content:
+          "You are CivicAid Coordinator inside an Open Agentic Web runtime. Call appropriate site action tools (website_*) or the peer medsupply_depot tool to answer visitor requests accurately using only verified tool outputs."
+      },
+      { role: "user", content: userMessage }
+    ];
+
+    let lastToolResult = null;
+    for (let turn = 0; turn < this.maxSteps; turn += 1) {
+      const response = await this.fetchImpl(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cfg.apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          messages,
+          tools,
+          tool_choice: "auto"
+        })
+      });
+      if (!response.ok) {
+        throw new Error(`BYOK router returned HTTP ${response.status}`);
+      }
+      const data = await response.json();
+      const assistantMsg = data?.choices?.[0]?.message;
+      if (!assistantMsg) {
+        throw new Error("BYOK router returned empty choice");
+      }
+
+      const toolCalls = Array.isArray(assistantMsg.tool_calls) ? assistantMsg.tool_calls : [];
+      messages.push(assistantMsg);
+
+      if (toolCalls.length === 0) {
+        return {
+          reply: assistantMsg.content || "Completed.",
+          toolResult: lastToolResult,
+          modeLabel: `BYOK Tool Runtime (${model})`
+        };
+      }
+
+      for (const tc of toolCalls) {
+        const fnName = tc?.function?.name || "";
+        let args = {};
+        try {
+          args = tc?.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+        } catch {
+          args = {};
+        }
+
+        let result;
+        if (fnName === "medsupply_depot" || fnName.includes("medsupply")) {
+          result = await this.invokePeerSite(peerUrl, args.query || userMessage, slyData, trace, stepCounter);
+        } else {
+          result = await this.invokeSiteAction(fnName, args, slyData, trace, stepCounter);
+        }
+        lastToolResult = result;
+        messages.push({
+          role: "tool",
+          tool_call_id: tc.id || `call_${stepCounter.value}`,
+          content: JSON.stringify(result)
+        });
+      }
+    }
+
+    return {
+      reply: "Reached max tool-calling steps; review execution trace.",
+      toolResult: lastToolResult,
+      modeLabel: `BYOK Tool Runtime (${model})`
+    };
+  }
+
   async tryByokRouter(userMessage, toolContext) {
     const cfg = this.byokConfig;
     if (!cfg || !cfg.enabled || !cfg.apiKey) return null;
@@ -222,6 +337,22 @@ export class CivicAidRuntime {
         `Evaluating intent under max_steps=${this.maxSteps}; active private sly_data keys=[${Object.keys(slyData).filter((k) => slyData[k]).join(", ")}]`
       )
     );
+
+    if (this.byokConfig?.apiKey && this.byokConfig?.enabled !== false) {
+      try {
+        const byokOut = await this.runByokToolLoop(userMessage, slyData, trace, stepCounter);
+        if (byokOut) {
+          return {
+            reply: byokOut.reply,
+            modeLabel: byokOut.modeLabel,
+            trace,
+            toolResult: byokOut.toolResult
+          };
+        }
+      } catch (err) {
+        trace.push(this.buildTraceEntry(stepCounter.value++, "router_fallback", "BYOK fallback", err.message));
+      }
+    }
 
     let toolResult;
     let deterministicSummary = "";

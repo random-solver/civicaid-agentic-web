@@ -239,8 +239,11 @@ async function init() {
     requestConsent: askVisitorConsent,
     peerLoader: async (peerRef, sanitizedQuery) => {
       // Dynamically fetch peer agent manifest and resolved network over CORS, then run peer read action
-      const peerManifest = await fetch(peerRef).then((r) => r.json());
-      const peerNetUrl = new URL(peerManifest.networks[0].hocon, new URL(peerRef, window.location.href)).href;
+      const baseDirUrl = peerRef.endsWith(".json")
+        ? new URL(".", new URL(peerRef, window.location.href)).href
+        : peerRef.replace(/[^/]+$/, "");
+      const peerManifest = await fetch(new URL("agent-manifest.json", baseDirUrl).href).then((r) => r.json());
+      const peerNetUrl = new URL(peerManifest.networks[0].hocon, new URL("agent-manifest.json", baseDirUrl)).href;
       await fetch(peerNetUrl).then((r) => r.json());
       return checkMedicalInventory(sanitizedQuery);
     }
@@ -289,6 +292,13 @@ async function init() {
     if (saved.model) document.getElementById("cfg-model").value = saved.model;
     if (saved.apiKey) document.getElementById("cfg-apikey").value = saved.apiKey;
   }
+  const apiKeyInput = document.getElementById("cfg-apikey");
+  const enabledCheckbox = document.getElementById("cfg-enabled");
+  apiKeyInput.addEventListener("input", () => {
+    if (apiKeyInput.value.trim()) {
+      enabledCheckbox.checked = true;
+    }
+  });
   document.getElementById("open-settings-btn").addEventListener("click", () => {
     settingsModal.hidden = false;
   });
@@ -297,11 +307,14 @@ async function init() {
   });
   document.getElementById("settings-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    const apiKey = apiKeyInput.value.trim();
+    const enabled = Boolean(apiKey) || enabledCheckbox.checked;
+    enabledCheckbox.checked = enabled;
     const cfg = {
-      enabled: document.getElementById("cfg-enabled").checked,
+      enabled,
       baseUrl: document.getElementById("cfg-baseurl").value.trim(),
       model: document.getElementById("cfg-model").value.trim(),
-      apiKey: document.getElementById("cfg-apikey").value.trim()
+      apiKey
     };
     saveByokConfig(cfg);
     runtime.byokConfig = cfg;
