@@ -161,8 +161,8 @@
         </div>
 
         <form id="chat-form" class="chat-input-row">
-          <input id="chat-input" type="text" placeholder="Ask CivicAid coordinator…" autocomplete="off" required />
-          <button class="btn-primary" type="submit">Send</button>
+          <input id="chat-input" data-agent-check="input" type="text" placeholder="Ask CivicAid coordinator…" autocomplete="off" required />
+          <button class="btn-primary" data-agent-check="send" type="submit">Send</button>
         </form>
 
         <div class="trace-section">
@@ -206,10 +206,10 @@
           <input id="cfg-model" type="text" value="alibaba/qwen3.8-flash" />
         </label>
         <label class="full-span">API Key (stored in browser localStorage)
-          <input id="cfg-apikey" type="password" placeholder="Optional — paste Otari / OpenAI-compatible key" />
+          <input id="cfg-apikey" data-agent-check="key" type="password" placeholder="Optional — paste Otari / OpenAI-compatible key" />
         </label>
         <div class="btn-row full-span">
-          <button class="btn-primary" type="submit">Save Settings</button>
+          <button class="btn-primary" data-agent-check="key-save" type="submit">Save Settings</button>
           <button id="close-settings-btn" class="btn-secondary" type="button">Close</button>
         </div>
       </form>

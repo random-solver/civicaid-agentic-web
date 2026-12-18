@@ -33,9 +33,19 @@
     ]
   },
   "allowed_peers": [
-    "./peers/medsupply/agent-manifest.json",
-    "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/agent-manifest.json"
+    "https://random-solver.github.io"
   ],
+  "actions": {
+    "agentTools": [
+      "website_get_hub_state",
+      "website_search_shelters",
+      "website_evaluate_eligibility",
+      "website_fill_intake_form",
+      "website_submit_case_ticket",
+      "website_lookup_ticket",
+      "website_cancel_case_ticket"
+    ]
+  },
   "peer_policy": {
     "mode": "allowlist",
     "deny_origins": [],

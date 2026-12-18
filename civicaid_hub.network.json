@@ -19,7 +19,7 @@
     "version": 1
   },
   "link_labels": {
-    "./peers/medsupply/agent-manifest.json": "MedSupply Cold-Chain Depot"
+    "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot": "MedSupply Cold-Chain Depot"
   },
   "sly_data_policy": {
     "mode": "deny_by_default",
@@ -59,7 +59,7 @@
           ]
         }
       },
-      "instructions": "You are the front coordinator for {site_name}. {grounding_rules} {peer_rules} Route shelter searches to shelter_logistics_agent, benefit eligibility questions to benefit_eligibility_agent, intake form filling or ticket management to intake_triage_agent, and cold-chain medical supply questions to ./peers/medsupply/agent-manifest.json after consent.",
+      "instructions": "You are the front coordinator for {site_name}. {grounding_rules} {peer_rules} Route shelter searches to shelter_logistics_agent, benefit eligibility questions to benefit_eligibility_agent, intake form filling or ticket management to intake_triage_agent, and cold-chain medical supply questions to https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot after consent.",
       "allow": {
         "from_downstream": [
           "selected_shelter_id",
@@ -70,7 +70,7 @@
         "shelter_logistics_agent",
         "benefit_eligibility_agent",
         "intake_triage_agent",
-        "./peers/medsupply/agent-manifest.json"
+        "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot"
       ]
     },
     {

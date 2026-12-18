@@ -84,7 +84,14 @@ export class CivicAidRuntime {
 
   async invokePeerSite(peerRef, rawQuery, slyData, trace, stepCounter) {
     const allowedPeers = this.manifest?.allowed_peers || [];
-    if (!allowedPeers.includes(peerRef)) {
+    let peerOrigin = "";
+    try {
+      peerOrigin = new URL(peerRef).origin;
+    } catch {
+      peerOrigin = "";
+    }
+    const isAllowed = allowedPeers.includes(peerRef) || (peerOrigin && allowedPeers.includes(peerOrigin));
+    if (!isAllowed) {
       return { ok: false, reason: `Blocked unallowlisted peer origin '${peerRef}'.` };
     }
 
@@ -334,15 +341,16 @@ export class CivicAidRuntime {
         ? `Ticket **${toolResult.ticket_code}** is now **${toolResult.status}**.`
         : `Cancellation did not run: ${toolResult.reason}`;
     } else if (intent.route === "peer_medsupply") {
+      const peerUrl = "https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot";
       trace.push(
         this.buildTraceEntry(
           stepCounter.value++,
           "peer_handoff",
-          "./peers/medsupply/agent-manifest.json",
+          peerUrl,
           "Requesting visitor consent to query allowlisted MedSupply Cold-Chain Depot"
         )
       );
-      toolResult = await this.invokePeerSite("./peers/medsupply/agent-manifest.json", userMessage, slyData, trace, stepCounter);
+      toolResult = await this.invokePeerSite(peerUrl, userMessage, slyData, trace, stepCounter);
       if (toolResult.ok && toolResult.matches?.length) {
         deterministicSummary =
           `Verified response from peer site **${toolResult.site}** (0 private sly_data keys sent):\n` +

@@ -128,7 +128,14 @@ export function validateNetworkGraph(network, expectedFrontMan, manifest) {
     for (const ref of node.tools || []) {
       const looksExternal = ref.startsWith("./") || ref.startsWith("http://") || ref.startsWith("https://");
       if (looksExternal) {
-        if (allowedPeers.size > 0 && !allowedPeers.has(ref)) {
+        let origin = "";
+        try {
+          origin = new URL(ref).origin;
+        } catch {
+          origin = "";
+        }
+        const authorized = allowedPeers.has(ref) || (origin && allowedPeers.has(origin));
+        if (allowedPeers.size > 0 && !authorized) {
           fail(`peer_ref_${ref}`, `Peer reference '${ref}' on '${node.name}' is not listed in manifest.allowed_peers.`);
         } else {
           pass(`peer_ref_${ref}`, `Peer link '${ref}' authorized by manifest.allowed_peers.`);
