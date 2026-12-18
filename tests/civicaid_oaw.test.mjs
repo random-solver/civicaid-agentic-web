@@ -165,7 +165,8 @@ test("BYOK tool-calling loop sends OpenAI tools, executes site action, and prese
       model: "alibaba/qwen3.8-flash",
       apiKey: "otk_test_fake_key_never_leaked"
     },
-    fetchImpl: async (_url, opts) => {
+    fetchImpl: async function (_url, opts) {
+      assert.equal(this, undefined);
       const body = JSON.parse(opts.body);
       seenRequests.push(body);
       if (seenRequests.length === 1) {
@@ -211,6 +212,7 @@ test("BYOK tool-calling loop sends OpenAI tools, executes site action, and prese
 
   const out = await rt.runTurn("Find step-free shelters");
   assert.equal(seenRequests.length, 2);
+  assert.match(seenRequests[0].messages[0].content, /CivicAid Agentic Hub/);
   assert.ok(Array.isArray(seenRequests[0].tools) && seenRequests[0].tools.length >= 7);
   const toolMsg = seenRequests[1].messages.find((m) => m.role === "tool");
   assert.ok(toolMsg && JSON.parse(toolMsg.content).ok === true);

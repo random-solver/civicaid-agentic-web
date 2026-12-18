@@ -283,17 +283,49 @@ async function init() {
   });
   runAudit("./agent-manifest.json");
 
-  // BYOK modal wiring
+  // BYOK inline & modal wiring
   const settingsModal = document.getElementById("settings-modal");
-  const saved = getByokConfig();
-  if (saved) {
-    document.getElementById("cfg-enabled").checked = Boolean(saved.enabled);
-    if (saved.baseUrl) document.getElementById("cfg-baseurl").value = saved.baseUrl;
-    if (saved.model) document.getElementById("cfg-model").value = saved.model;
-    if (saved.apiKey) document.getElementById("cfg-apikey").value = saved.apiKey;
-  }
+  const inlineKeyInput = document.getElementById("inline-apikey");
+  const inlineKeySaveBtn = document.getElementById("inline-key-save");
   const apiKeyInput = document.getElementById("cfg-apikey");
   const enabledCheckbox = document.getElementById("cfg-enabled");
+  const baseUrlInput = document.getElementById("cfg-baseurl");
+  const modelInput = document.getElementById("cfg-model");
+
+  const applyByokConfig = (rawKey, enabledOverride = null) => {
+    const apiKey = String(rawKey || "").trim();
+    const enabled = enabledOverride !== null ? enabledOverride : Boolean(apiKey);
+    const cfg = {
+      enabled,
+      baseUrl: baseUrlInput.value.trim() || "https://api.otari.ai/api/v1",
+      model: modelInput.value.trim() || "alibaba/qwen3.8-flash",
+      apiKey
+    };
+    inlineKeyInput.value = apiKey;
+    apiKeyInput.value = apiKey;
+    enabledCheckbox.checked = enabled;
+    saveByokConfig(cfg);
+    runtime.byokConfig = cfg;
+    document.getElementById("runtime-mode-pill").textContent =
+      cfg.enabled && cfg.apiKey ? `BYOK Ready (${cfg.model})` : "Deterministic Local Mode";
+  };
+
+  const saved = getByokConfig();
+  if (saved) {
+    if (saved.baseUrl) baseUrlInput.value = saved.baseUrl;
+    if (saved.model) modelInput.value = saved.model;
+    applyByokConfig(saved.apiKey || "", Boolean(saved.enabled));
+  }
+
+  inlineKeySaveBtn.addEventListener("click", () => {
+    applyByokConfig(inlineKeyInput.value, Boolean(inlineKeyInput.value.trim()));
+  });
+  inlineKeyInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      applyByokConfig(inlineKeyInput.value, Boolean(inlineKeyInput.value.trim()));
+    }
+  });
   apiKeyInput.addEventListener("input", () => {
     if (apiKeyInput.value.trim()) {
       enabledCheckbox.checked = true;
@@ -308,18 +340,7 @@ async function init() {
   document.getElementById("settings-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const apiKey = apiKeyInput.value.trim();
-    const enabled = Boolean(apiKey) || enabledCheckbox.checked;
-    enabledCheckbox.checked = enabled;
-    const cfg = {
-      enabled,
-      baseUrl: document.getElementById("cfg-baseurl").value.trim(),
-      model: document.getElementById("cfg-model").value.trim(),
-      apiKey
-    };
-    saveByokConfig(cfg);
-    runtime.byokConfig = cfg;
-    document.getElementById("runtime-mode-pill").textContent =
-      cfg.enabled && cfg.apiKey ? `BYOK Ready (${cfg.model})` : "Deterministic Local Mode";
+    applyByokConfig(apiKey, Boolean(apiKey) || enabledCheckbox.checked);
     settingsModal.hidden = true;
   });
 }

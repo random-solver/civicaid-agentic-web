@@ -40,7 +40,7 @@ export class CivicAidRuntime {
     this.peerLoader = peerLoader;
     this.requestConsent = requestConsent;
     this.byokConfig = byokConfig;
-    this.fetchImpl = fetchImpl;
+    this.fetchImpl = (...args) => fetchImpl(...args);
     this.maxSteps = Number(network?.max_steps || 12);
   }
 
@@ -131,6 +131,15 @@ export class CivicAidRuntime {
     return res;
   }
 
+  getFrontAgentInstructions() {
+    const frontName = this.manifest?.networks?.[0]?.front_man || "civicaid_coordinator";
+    const frontNode = (this.network?.tools || []).find((n) => n?.name === frontName);
+    let raw = frontNode?.instructions || "You are the front coordinator for CivicAid Agentic Hub.";
+    const reps = this.network?.commondefs?.replacement_strings || {};
+    raw = raw.replace(/\{([A-Za-z0-9_]+)\}/g, (m, k) => (k in reps ? String(reps[k]) : m));
+    return raw;
+  }
+
   buildOpenAiTools() {
     const tools = [];
     for (const node of this.network?.tools || []) {
@@ -149,7 +158,8 @@ export class CivicAidRuntime {
       type: "function",
       function: {
         name: "medsupply_depot",
-        description: "Query allowlisted peer site MedSupply Cold-Chain Depot for cold-chain insulin/medical stock.",
+        description:
+          "Hand off to the MedSupply Cold-Chain Depot partner network (https://random-solver.github.io/civicaid-agentic-web/peers/medsupply/medsupply_depot) for cold-chain medical stock.",
         parameters: {
           type: "object",
           properties: {
@@ -173,8 +183,7 @@ export class CivicAidRuntime {
     const messages = [
       {
         role: "system",
-        content:
-          "You are CivicAid Coordinator inside an Open Agentic Web runtime. Call appropriate site action tools (website_*) or the peer medsupply_depot tool to answer visitor requests accurately using only verified tool outputs."
+        content: this.getFrontAgentInstructions()
       },
       { role: "user", content: userMessage }
     ];

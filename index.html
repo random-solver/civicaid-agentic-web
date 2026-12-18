@@ -160,6 +160,11 @@
           </div>
         </div>
 
+        <div class="byok-inline-row" style="display:flex;gap:8px;margin-bottom:8px;">
+          <input id="inline-apikey" data-agent-check="key" type="password" placeholder="Optional Otari / OpenAI API key (BYOK)" autocomplete="off" style="flex:1;" />
+          <button id="inline-key-save" data-agent-check="key-save" class="btn-secondary" type="button">Save Key</button>
+        </div>
+
         <form id="chat-form" class="chat-input-row">
           <input id="chat-input" data-agent-check="input" type="text" placeholder="Ask CivicAid coordinator…" autocomplete="off" required />
           <button class="btn-primary" data-agent-check="send" type="submit">Send</button>
@@ -206,10 +211,10 @@
           <input id="cfg-model" type="text" value="alibaba/qwen3.8-flash" />
         </label>
         <label class="full-span">API Key (stored in browser localStorage)
-          <input id="cfg-apikey" data-agent-check="key" type="password" placeholder="Optional — paste Otari / OpenAI-compatible key" />
+          <input id="cfg-apikey" type="password" placeholder="Optional — paste Otari / OpenAI-compatible key" />
         </label>
         <div class="btn-row full-span">
-          <button class="btn-primary" data-agent-check="key-save" type="submit">Save Settings</button>
+          <button class="btn-primary" type="submit">Save Settings</button>
           <button id="close-settings-btn" class="btn-secondary" type="button">Close</button>
         </div>
       </form>
